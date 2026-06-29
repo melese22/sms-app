@@ -1,0 +1,154 @@
+{
+  "project": "Student Mobile App (Flutter)",
+  "last_updated": "2026-06-28",
+  "created_by": "AI session - Phase 0-5 dumped in one go (retroactively organized below)",
+  
+  "current_phase": "Phase 0 — Foundation",
+  "phase_status": "INCOMPLETE",
+  "blockers": [
+    "flutter pub get may not have fully resolved dependencies (environment timed out)",
+    "flutter analyze has NOT been verified — compile errors unknown",
+    "API base URL hardcoded to http://10.0.2.2:3003/api/v1 — needs config per environment"
+  ],
+
+  "phases": {
+    "phase_0_foundation": {
+      "description": "Project setup, HTTP client, auth, secure storage, login/logout",
+      "status": "NEEDS_VERIFICATION",
+      "work_done": [
+        "Flutter project created with flutter create",
+        "pubspec.yaml updated with dependencies: dio, flutter_secure_storage, provider, intl, share_plus, open_file, path_provider",
+        "Directory structure created: models/, services/, providers/, screens/, widgets/, utils/",
+        "lib/services/api_client.dart — Dio HTTP client with auth interceptor & 401 handling",
+        "lib/services/auth_service.dart — Login, logout, secure token storage (FlutterSecureStorage)",
+        "lib/services/portal_service.dart — All 13 API endpoint methods",
+        "lib/models/ — 11 data model classes matching spec",
+        "lib/providers/ — 9 ChangeNotifier providers",
+        "lib/screens/login_screen.dart — Email/password form, role check (STUDENT), error display",
+        "lib/main.dart — App entry, AuthGate with splash + auto-login + routing",
+        "lib/screens/main_shell.dart — Bottom navigation (Home, Timetable, Grades, More)"
+      ],
+      "not_verified": [
+        "flutter pub get — ran but timed out; check pubspec.lock has all packages",
+        "flutter analyze — timed out; run manually to catch compile errors",
+        "flutter build — never run",
+        "401 handling wiring in main.dart — added but never tested",
+        "Token expiry (24h) — no refresh endpoint, logout on 401"
+      ],
+      "next_steps": [
+        "Run flutter pub get (longer timeout or retry)",
+        "Run flutter analyze and fix all errors",
+        "Run flutter build apk --debug or flutter run on emulator",
+        "Verify login screen renders and auth flow works end-to-end"
+      ]
+    },
+
+    "phase_1_core_readonly": {
+      "description": "Dashboard, Profile, Timetable, Attendance screens",
+      "status": "CODE_WRITTEN_BUT_UNVERIFIED",
+      "files_created": [
+        "lib/screens/home_screen.dart — Dashboard with student header, 4 KPI cards, today's timetable",
+        "lib/screens/timetable_screen.dart — Day tabs, period slots, section header",
+        "lib/screens/attendance_screen.dart — Summary card, breakdown by status, recent records list",
+        "lib/screens/account_screen.dart — Profile viewer, change password bottom sheet, logout"
+      ],
+      "not_yet_implemented": [],
+      "next_steps": [
+        "Test dashboard API call against demo backend",
+        "Verify empty/loading/error states render correctly",
+        "Test pull-to-refresh on all screens"
+      ]
+    },
+
+    "phase_2_academics": {
+      "description": "Grades (by exam/by subject), term filter, report card PDF",
+      "status": "CODE_WRITTEN_BUT_UNVERIFIED",
+      "files_created": [
+        "lib/screens/grades_screen.html — Summary stats, term dropdown, view toggle, exam/subject lists, download button"
+      ],
+      "note": "Report card PDF download is stubbed — uses portalService.getReportCard() but no actual file save/share logic yet",
+      "next_steps": [
+        "Implement actual PDF download to device + share sheet using share_plus / open_file",
+        "Test with seeded grading data (npm run seed:grading on backend)"
+      ]
+    },
+
+    "phase_3_fees_and_comms": {
+      "description": "Fee invoices, Announcements",
+      "status": "CODE_WRITTEN_BUT_UNVERIFIED",
+      "files_created": [
+        "lib/screens/fees_screen.html — Total balance card, invoice list with line items",
+        "lib/screens/announcements_screen.html — Urgent badge, detail bottom sheet, sorted by priority"
+      ],
+      "next_steps": [
+        "Verify invoice status colors match backend values",
+        "Test empty states"
+      ]
+    },
+
+    "phase_4_resources": {
+      "description": "Class resource library with search, file viewer",
+      "status": "CODE_WRITTEN_BUT_UNVERIFIED",
+      "files_created": [
+        "lib/screens/resources_screen.html — Section library list, search bar, file type icons, resource access"
+      ],
+      "next_steps": [
+        "Implement actual file opening via url_launcher or WebView",
+        "Handle 403 when no enrollment"
+      ]
+    },
+
+    "phase_5_polish": {
+      "description": "Change password, icons, splash, edge cases",
+      "status": "PARTIALLY_DONE",
+      "work_done": [
+        "Change password bottom sheet in account_screen.dart with validation",
+        "Pull-to-refresh on all list/summary screens",
+        "AuthGate splash screen",
+        "Loading/error/empty states on all screens"
+      ],
+      "not_done": [
+        "App icon and store assets",
+        "Biometric unlock",
+        "Push notifications (requires backend — out of scope for v1)",
+        "Offline caching",
+        "Screenshot blocking on report card"
+      ]
+    }
+  },
+
+  "architecture_decisions": {
+    "state_management": "Provider (ChangeNotifier)",
+    "http_client": "Dio with interceptor for auth & 401",
+    "token_storage": "flutter_secure_storage",
+    "navigation": "IndexedStack + Bottom Navigation Bar (Material 3)",
+    "api_base_url": "http://10.0.2.2:3003/api/v1 (hardcoded — needs env config)",
+    "local_dev_url_android": "http://10.0.2.2:3003/api/v1",
+    "local_dev_url_ios": "http://localhost:3003/api/v1"
+  },
+
+  "known_issues": [
+    "HomeScreen imports MainShell for ancestor state access — circular import (works in Dart but suboptimal)",
+    "AuthService.JsonUtils uses manual JSON parsing instead of dart:convert — fragile",
+    "Report card PDF download doesn't save to device or open viewer — needs implementation",
+    "Resource access opens URLs via SnackBar placeholder — needs url_launcher or WebView",
+    "No environment config — API_BASE_URL is hardcoded",
+    "No logout confirmation in More screen (only in Account screen)",
+    "flutter analyze never confirmed — potential compile errors exist"
+  ],
+
+  "setup_commands": {
+    "install_deps": "cd student_app && flutter pub get",
+    "analyze": "cd student_app && flutter analyze",
+    "run": "cd student_app && flutter run",
+    "android_emulator": "Use 10.0.2.2:3003 for host localhost",
+    "ios_simulator": "Use localhost:3003",
+    "backend_seed": "cd backend && npm run seed:demo && npm run seed:grading"
+  },
+
+  "test_accounts": {
+    "email": "DEMO-G9A-001@demo.local",
+    "password": "Student123!",
+    "school": "Demo Academy"
+  }
+}
