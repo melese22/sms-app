@@ -1,9 +1,17 @@
+import 'dart:io' show Platform;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 class ApiClient {
-  static const String _baseUrlKey = 'API_BASE_URL';
-  static const String _defaultBaseUrl = 'http://localhost:3003/api/v1';
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl {
+    if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
+    if (kIsWeb) return 'http://localhost:3003/api/v1';
+    if (Platform.isAndroid) return 'http://10.0.2.2:3003/api/v1';
+    return 'http://localhost:3003/api/v1';
+  }
 
   late final Dio _dio;
   VoidCallback? onUnauthorized;
@@ -11,7 +19,7 @@ class ApiClient {
   ApiClient() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: _defaultBaseUrl,
+        baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
         headers: {'Content-Type': 'application/json'},
@@ -44,7 +52,8 @@ class ApiClient {
     return _dio.post(path, data: data);
   }
 
-  Future<Response> download(String path, String savePath) {
-    return _dio.download(path, savePath);
+  Future<Response> download(String path, String savePath,
+      {Map<String, dynamic>? queryParameters}) {
+    return _dio.download(path, savePath, queryParameters: queryParameters);
   }
 }

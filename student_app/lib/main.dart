@@ -79,7 +79,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
-      builder: (_, auth, __) {
+      builder: (_, auth, _) {
         return switch (auth.status) {
           AuthStatus.uninitialized => const _SplashScreen(),
           AuthStatus.authenticated => const MainShell(),

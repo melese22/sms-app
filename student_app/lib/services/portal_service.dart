@@ -40,11 +40,10 @@ class PortalService {
     return GradesResponse.fromJson(response.data['data'] as Map<String, dynamic>);
   }
 
-  Future<String> getReportCard({String? termId}) async {
+  Future<void> downloadReportCard({String? termId, required String savePath}) async {
     final params = <String, dynamic>{};
     if (termId != null) params['term_id'] = termId;
-    final response = await _apiClient.get('/student-portal/report-card', queryParameters: params);
-    return response.data.toString();
+    await _apiClient.download('/student-portal/report-card', savePath, queryParameters: params);
   }
 
   Future<FeesResponse> getFees() async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/announcement.dart';
 import '../providers/announcements_provider.dart';
 import '../utils/constants.dart';
 import '../utils/helpers.dart';
@@ -31,7 +32,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         foregroundColor: Colors.white,
       ),
       body: Consumer<AnnouncementsProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
             return const LoadingWidget();
           }
@@ -109,7 +110,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     );
   }
 
-  void _showDetail(announcement) {
+  void _showDetail(Announcement announcement) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

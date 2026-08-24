@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Consumer<AuthProvider>(
-                    builder: (_, auth, __) {
+                    builder: (_, auth, _) {
                       if (auth.error != null) {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
                   Consumer<AuthProvider>(
-                    builder: (_, auth, __) {
+                    builder: (_, auth, _) {
                       return SizedBox(
                         height: 48,
                         child: ElevatedButton(

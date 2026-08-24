@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+import '../models/grades.dart';
 import '../providers/grades_provider.dart';
 import '../utils/constants.dart';
-import '../utils/helpers.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/error_widget.dart';
 
@@ -31,11 +33,13 @@ class _GradesScreenState extends State<GradesScreen> {
         foregroundColor: Colors.white,
         actions: [
           Consumer<GradesProvider>(
-            builder: (_, provider, __) {
+            builder: (_, provider, _) {
               if (provider.data == null) return const SizedBox.shrink();
               return PopupMenuButton<String>(
                 icon: const Icon(Icons.file_download),
-                onSelected: (_) => _downloadReportCard(provider),
+                onSelected: (_) {
+                  if (!provider.isDownloading) _downloadReportCard(provider);
+                },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'download', child: Text('Download Report Card')),
                 ],
@@ -45,7 +49,7 @@ class _GradesScreenState extends State<GradesScreen> {
         ],
       ),
       body: Consumer<GradesProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
             return const LoadingWidget();
           }
@@ -85,7 +89,7 @@ class _GradesScreenState extends State<GradesScreen> {
     );
   }
 
-  Widget _buildSummaryCard(summary) {
+  Widget _buildSummaryCard(GradesSummary summary) {
     final avg = double.tryParse(summary.averagePercent) ?? 0;
     return Card(
       elevation: 2,
@@ -121,7 +125,7 @@ class _GradesScreenState extends State<GradesScreen> {
     );
   }
 
-  Widget _buildTermFilter(GradesProvider provider, data) {
+  Widget _buildTermFilter(GradesProvider provider, GradesResponse data) {
     return Row(
       children: [
         const Text('Term: ', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -180,7 +184,7 @@ class _GradesScreenState extends State<GradesScreen> {
     );
   }
 
-  List<Widget> _buildByExamView(List exams) {
+  List<Widget> _buildByExamView(List<ExamGroup> exams) {
     if (exams.isEmpty) return [const Text('No exam data', style: TextStyle(color: AppColors.textSecondary))];
     return exams.map((exam) => Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -200,7 +204,7 @@ class _GradesScreenState extends State<GradesScreen> {
     )).toList();
   }
 
-  List<Widget> _buildBySubjectView(List subjects) {
+  List<Widget> _buildBySubjectView(List<SubjectGroup> subjects) {
     if (subjects.isEmpty) return [const Text('No subject data', style: TextStyle(color: AppColors.textSecondary))];
     return subjects.map((subj) => Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -224,7 +228,7 @@ class _GradesScreenState extends State<GradesScreen> {
     )).toList();
   }
 
-  Widget _markRow(mark) {
+  Widget _markRow(ExamMark mark) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -259,10 +263,41 @@ class _GradesScreenState extends State<GradesScreen> {
     return AppColors.error;
   }
 
-  void _downloadReportCard(GradesProvider provider) {
+  Future<void> _downloadReportCard(GradesProvider provider) async {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Downloading report card...')),
     );
-    provider.downloadReportCard(termId: provider.selectedTermId);
+
+    final path = await provider.downloadReportCard(termId: provider.selectedTermId);
+    if (!mounted) return;
+
+    if (path == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Failed to download report card'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      return;
+    }
+
+    final result = await OpenFile.open(path);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(result.type == ResultType.done
+              ? 'Report card downloaded'
+              : 'Report card saved. Open it from your files.'),
+          action: SnackBarAction(
+            label: 'Share',
+            onPressed: () => Share.shareXFiles([XFile(path)]),
+          ),
+        ),
+      );
   }
 }

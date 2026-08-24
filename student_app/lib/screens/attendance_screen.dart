@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/attendance.dart';
 import '../providers/attendance_provider.dart';
 import '../utils/constants.dart';
 import '../utils/helpers.dart';
@@ -31,7 +32,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         foregroundColor: Colors.white,
       ),
       body: Consumer<AttendanceProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
             return const LoadingWidget();
           }
@@ -62,7 +63,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _buildSummaryCard(data) {
+  Widget _buildSummaryCard(AttendanceResponse data) {
     final rate = data.summary.rate;
     return Card(
       elevation: 2,
@@ -82,7 +83,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _buildByStatusChart(List statuses) {
+  Widget _buildByStatusChart(List<AttendanceByStatus> statuses) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -109,7 +110,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _buildRecordRow(record) {
+  Widget _buildRecordRow(AttendanceRecord record) {
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(

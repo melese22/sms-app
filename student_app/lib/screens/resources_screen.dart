@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/resources_provider.dart';
 import '../providers/profile_provider.dart';
 import '../utils/constants.dart';
-import '../utils/helpers.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/error_widget.dart';
 
@@ -35,9 +35,11 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     final profile = context.read<ProfileProvider>();
     if (profile.profile == null) {
       await profile.loadProfile();
+      if (!mounted) return;
     }
-    if (profile.profile?.sectionId != null) {
-      context.read<ResourcesProvider>().loadResources(profile.profile!.sectionId!, search: search);
+    final sectionId = profile.profile?.sectionId;
+    if (sectionId != null) {
+      context.read<ResourcesProvider>().loadResources(sectionId, search: search);
     }
   }
 
@@ -50,7 +52,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         foregroundColor: Colors.white,
       ),
       body: Consumer<ResourcesProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.resources == null) {
             return const LoadingWidget();
           }
@@ -132,9 +134,31 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   Future<void> _openResource(String resourceId) async {
     final provider = context.read<ResourcesProvider>();
     final access = await provider.getAccessUrl(resourceId);
-    if (access != null && mounted) {
+    if (!mounted) return;
+
+    if (access == null || access.url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Opening: ${access.url}')),
+        SnackBar(
+          content: Text(provider.error ?? 'Could not open this resource'),
+        ),
+      );
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final launched = await launchUrl(
+        Uri.parse(access.url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Could not open this resource')),
+        );
+      }
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open this resource')),
       );
     }
   }

@@ -31,7 +31,7 @@ class _FeesScreenState extends State<FeesScreen> {
         foregroundColor: Colors.white,
       ),
       body: Consumer<FeesProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
             return const LoadingWidget();
           }

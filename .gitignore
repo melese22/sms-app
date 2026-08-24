@@ -4,6 +4,7 @@ student_app/.packages
 student_app/.pub/
 student_app/pubspec.lock
 student_app/android/.gradle/
+student_app/android/.kotlin/
 student_app/android/build/
 student_app/android/local.properties
 student_app/ios/Pods/

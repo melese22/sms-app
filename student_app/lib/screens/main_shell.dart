@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../utils/constants.dart';
 import 'home_screen.dart';
 import 'timetable_screen.dart';
 import 'grades_screen.dart';

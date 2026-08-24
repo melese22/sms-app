@@ -41,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
         elevation: 0,
       ),
       body: Consumer<DashboardProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
             return const LoadingWidget(message: 'Loading dashboard...');
           }
@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildStudentHeader(student) {
+  Widget _buildStudentHeader(StudentInfo student) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

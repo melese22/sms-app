@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
 import '../utils/constants.dart';
@@ -31,7 +32,7 @@ class _AccountScreenState extends State<AccountScreen> {
         foregroundColor: Colors.white,
       ),
       body: Consumer<ProfileProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.profile == null) {
             return const LoadingWidget();
           }
@@ -56,7 +57,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     const Divider(height: 1),
                     Consumer<AuthProvider>(
-                      builder: (_, auth, __) => ListTile(
+                      builder: (_, auth, _) => ListTile(
                         leading: const Icon(Icons.logout, color: AppColors.error),
                         title: const Text('Logout', style: TextStyle(color: AppColors.error)),
                         onTap: () => _confirmLogout(auth),
@@ -72,7 +73,7 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Widget _buildProfileCard(profile) {
+  Widget _buildProfileCard(StudentProfile profile) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -160,7 +161,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             const SizedBox(height: 16),
             Consumer<ProfileProvider>(
-              builder: (_, pp, __) {
+              builder: (_, pp, _) {
                 if (pp.passwordError != null) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -171,27 +172,29 @@ class _AccountScreenState extends State<AccountScreen> {
               },
             ),
             Consumer<ProfileProvider>(
-              builder: (_, pp, __) {
+              builder: (_, pp, _) {
                 return ElevatedButton(
                   onPressed: pp.passwordChanging
                       ? null
                       : () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final navigator = Navigator.of(context);
                           if (newCtrl.text.length < 6) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               const SnackBar(content: Text('Password must be at least 6 characters')),
                             );
                             return;
                           }
                           if (newCtrl.text != confirmCtrl.text) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               const SnackBar(content: Text('Passwords do not match')),
                             );
                             return;
                           }
                           final success = await pp.changePassword(currentCtrl.text, newCtrl.text);
-                          if (success && context.mounted) {
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                          if (success) {
+                            navigator.pop();
+                            messenger.showSnackBar(
                               const SnackBar(content: Text('Password updated successfully')),
                             );
                           }

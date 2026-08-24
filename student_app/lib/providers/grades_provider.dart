@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import '../models/grades.dart';
 import '../services/portal_service.dart';
 
@@ -7,6 +8,7 @@ class GradesProvider extends ChangeNotifier {
 
   GradesResponse? _data;
   bool _isLoading = false;
+  bool _isDownloading = false;
   String? _error;
   String? _selectedTermId;
   bool _viewByExam = true;
@@ -15,6 +17,7 @@ class GradesProvider extends ChangeNotifier {
 
   GradesResponse? get data => _data;
   bool get isLoading => _isLoading;
+  bool get isDownloading => _isDownloading;
   String? get error => _error;
   String? get selectedTermId => _selectedTermId;
   bool get viewByExam => _viewByExam;
@@ -44,7 +47,23 @@ class GradesProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> downloadReportCard({String? termId}) {
-    return _portalService.getReportCard(termId: termId);
+  Future<String?> downloadReportCard({String? termId}) async {
+    _isDownloading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final dir = await getTemporaryDirectory();
+      final savePath =
+          '${dir.path}/report-card-${DateTime.now().millisecondsSinceEpoch}.pdf';
+      await _portalService.downloadReportCard(termId: termId, savePath: savePath);
+      return savePath;
+    } catch (e) {
+      _error = 'Failed to download report card';
+      return null;
+    } finally {
+      _isDownloading = false;
+      notifyListeners();
+    }
   }
 }

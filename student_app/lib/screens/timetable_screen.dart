@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/timetable.dart';
 import '../providers/timetable_provider.dart';
 import '../utils/constants.dart';
 import '../utils/helpers.dart';
@@ -33,7 +34,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
         foregroundColor: Colors.white,
       ),
       body: Consumer<TimetableProvider>(
-        builder: (_, provider, __) {
+        builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
             return const LoadingWidget();
           }
@@ -61,7 +62,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
     );
   }
 
-  Widget _buildSectionHeader(section) {
+  Widget _buildSectionHeader(SectionInfo section) {
     return Container(
       padding: const EdgeInsets.all(12),
       color: AppColors.primaryLight.withValues(alpha: 0.1),
