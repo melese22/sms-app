@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user.dart';
 import 'api_client.dart';
@@ -54,12 +56,12 @@ class AuthService {
   Future<LoginResponse?> getCachedUser() async {
     final userJson = await _storage.read(key: _userKey);
     if (userJson == null) return null;
-    return LoginResponse.fromJson(JsonUtils.parse(userJson));
+    return LoginResponse.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
   }
 
   Future<void> _saveCredentials(LoginResponse user) async {
     await _storage.write(key: _tokenKey, value: user.token);
-    await _storage.write(key: _userKey, value: JsonUtils.encode({
+    await _storage.write(key: _userKey, value: jsonEncode({
       'id': user.id,
       'token': user.token,
       'email': user.email,
@@ -82,24 +84,4 @@ class AuthException implements Exception {
 
   @override
   String toString() => message;
-}
-
-class JsonUtils {
-  static Map<String, dynamic> parse(String json) {
-    // Simple JSON parse without dart:convert imported separately
-    final map = <String, dynamic>{};
-    final clean = json.replaceAll('{', '').replaceAll('}', '').replaceAll('"', '');
-    for (final entry in clean.split(',')) {
-      final parts = entry.split(':');
-      if (parts.length == 2) {
-        map[parts[0].trim()] = parts[1].trim();
-      }
-    }
-    return map;
-  }
-
-  static String encode(Map<String, dynamic> map) {
-    final entries = map.entries.map((e) => '"${e.key}":"${e.value}"').join(',');
-    return '{$entries}';
-  }
 }
