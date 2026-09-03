@@ -1,35 +1,35 @@
 import 'package:flutter/foundation.dart';
 import '../models/attendance.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class AttendanceProvider extends ChangeNotifier {
+class AttendanceProvider extends ChangeNotifier with LoadableData<AttendanceResponse> {
   final PortalService _portalService;
-
-  AttendanceResponse? _data;
-  bool _isLoading = false;
-  String? _error;
   int _days = 60;
 
   AttendanceProvider(this._portalService);
 
-  AttendanceResponse? get data => _data;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
   int get days => _days;
 
   Future<void> loadAttendance({int days = 60}) async {
     _days = days;
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _data = await _portalService.getAttendance(days: days);
+      setData(await _portalService.getAttendance(days: days));
     } catch (e) {
-      _error = 'Failed to load attendance';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
+  }
+
+  @override
+  void reset() {
+    super.reset();
+    _days = 60;
   }
 }

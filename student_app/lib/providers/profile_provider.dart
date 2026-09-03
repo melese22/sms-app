@@ -1,36 +1,31 @@
 import 'package:flutter/foundation.dart';
 import '../models/profile.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class ProfileProvider extends ChangeNotifier {
+class ProfileProvider extends ChangeNotifier with LoadableData<StudentProfile> {
   final PortalService _portalService;
-
-  StudentProfile? _profile;
-  bool _isLoading = false;
-  String? _error;
   bool _passwordChanging = false;
   String? _passwordError;
 
-  ProfileProvider(this._portalService);
-
-  StudentProfile? get profile => _profile;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
+  StudentProfile? get profile => data;
   bool get passwordChanging => _passwordChanging;
   String? get passwordError => _passwordError;
 
+  ProfileProvider(this._portalService);
+
   Future<void> loadProfile() async {
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _profile = await _portalService.getProfile();
+      setData(await _portalService.getProfile());
     } catch (e) {
-      _error = 'Failed to load profile';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
   }
 
@@ -45,10 +40,17 @@ class ProfileProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _passwordError = 'Failed to change password. Check your current password.';
+      _passwordError = e.toString().replaceFirst('Exception: ', '');
       _passwordChanging = false;
       notifyListeners();
       return false;
     }
+  }
+
+  @override
+  void reset() {
+    super.reset();
+    _passwordChanging = false;
+    _passwordError = null;
   }
 }

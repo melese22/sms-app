@@ -1,32 +1,27 @@
 import 'package:flutter/foundation.dart';
 import '../models/resource.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class ResourcesProvider extends ChangeNotifier {
+class ResourcesProvider extends ChangeNotifier with LoadableData<List<ResourceItem>> {
   final PortalService _portalService;
 
-  List<ResourceItem>? _resources;
-  bool _isLoading = false;
-  String? _error;
+  List<ResourceItem>? get resources => data;
 
   ResourcesProvider(this._portalService);
 
-  List<ResourceItem>? get resources => _resources;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
   Future<void> loadResources(String sectionId, {String? search}) async {
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _resources = await _portalService.getSectionResources(sectionId, search: search);
+      setData(await _portalService.getSectionResources(sectionId, search: search));
     } catch (e) {
-      _error = 'Failed to load resources';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
   }
 
@@ -34,7 +29,7 @@ class ResourcesProvider extends ChangeNotifier {
     try {
       return await _portalService.getResourceAccess(resourceId);
     } catch (e) {
-      _error = 'Failed to open resource';
+      setError(e.toString().replaceFirst('Exception: ', ''));
       notifyListeners();
       return null;
     }

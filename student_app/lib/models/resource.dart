@@ -41,24 +41,24 @@ class ResourceItem {
 
   factory ResourceItem.fromJson(Map<String, dynamic> json) {
     return ResourceItem(
-      id: json['id'] as String,
-      title: json['title'] as String,
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
       titleAm: json['title_am'] as String?,
       description: json['description'] as String?,
       fileType: json['file_type'] as String?,
       thumbnailUrl: json['thumbnail_url'] as String?,
       externalUrl: json['external_url'] as String?,
-      language: json['language'] as String,
-      viewCount: json['view_count'] as int,
-      downloadCount: json['download_count'] as int,
-      createdAt: json['created_at'] as String,
-      categoryName: json['category_name'] as String,
+      language: json['language'] as String? ?? '',
+      viewCount: json['view_count'] as int? ?? 0,
+      downloadCount: json['download_count'] as int? ?? 0,
+      createdAt: json['created_at'] as String? ?? '',
+      categoryName: json['category_name'] as String? ?? '',
       categoryIcon: json['category_icon'] as String?,
-      shareId: json['share_id'] as String,
+      shareId: json['share_id'] as String? ?? '',
       shareNote: json['share_note'] as String?,
-      isPinned: json['is_pinned'] as bool,
-      sharedAt: json['shared_at'] as String,
-      source: json['source'] as String,
+      isPinned: json['is_pinned'] as bool? ?? false,
+      sharedAt: json['shared_at'] as String? ?? '',
+      source: json['source'] as String? ?? '',
     );
   }
 }
@@ -72,8 +72,8 @@ class ResourceAccess {
 
   factory ResourceAccess.fromJson(Map<String, dynamic> json) {
     return ResourceAccess(
-      url: json['url'] as String,
-      type: json['type'] as String,
+      url: json['url'] as String? ?? '',
+      type: json['type'] as String? ?? '',
       mimeType: json['mime_type'] as String?,
     );
   }

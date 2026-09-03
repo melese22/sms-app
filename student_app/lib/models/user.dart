@@ -19,13 +19,13 @@ class LoginResponse {
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
     return LoginResponse(
-      id: json['id'] as String,
-      token: json['token'] as String,
-      email: json['email'] as String,
-      firstName: json['first_name'] as String,
-      lastName: json['last_name'] as String,
-      schoolId: json['school_id'] as String,
-      roles: List<String>.from(json['roles'] as List),
+      id: json['id'] as String? ?? '',
+      token: json['token'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      firstName: json['first_name'] as String? ?? '',
+      lastName: json['last_name'] as String? ?? '',
+      schoolId: json['school_id'] as String? ?? '',
+      roles: (json['roles'] as List?)?.map((e) => e as String).toList() ?? [],
     );
   }
 

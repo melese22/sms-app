@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../providers/resources_provider.dart';
 import '../providers/profile_provider.dart';
+import '../providers/resources_provider.dart';
 import '../utils/constants.dart';
 import '../widgets/loading_widget.dart';
-import '../widgets/error_widget.dart';
 
 class ResourcesScreen extends StatefulWidget {
   const ResourcesScreen({super.key});
@@ -15,99 +15,87 @@ class ResourcesScreen extends StatefulWidget {
 }
 
 class _ResourcesScreenState extends State<ResourcesScreen> {
-  final _searchController = TextEditingController();
+  bool _loaded = false;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadResources();
-    });
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadResources({String? search}) async {
-    final profile = context.read<ProfileProvider>();
-    if (profile.profile == null) {
-      await profile.loadProfile();
-      if (!mounted) return;
-    }
-    final sectionId = profile.profile?.sectionId;
-    if (sectionId != null) {
-      context.read<ResourcesProvider>().loadResources(sectionId, search: search);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loaded) {
+      _loaded = true;
+      final profile = context.read<ProfileProvider>().data;
+      final sectionId = profile?.sectionId;
+      if (sectionId != null && sectionId.isNotEmpty) {
+        context.read<ResourcesProvider>().loadResources(sectionId);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Resources'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: Consumer<ResourcesProvider>(
-        builder: (_, provider, _) {
-          if (provider.isLoading && provider.resources == null) {
-            return const LoadingWidget();
-          }
-          if (provider.error != null && provider.resources == null) {
-            return AppErrorWidget(message: provider.error!, onRetry: () => _loadResources());
+      backgroundColor: AppColors.background,
+      body: Consumer2<ResourcesProvider, ProfileProvider>(
+        builder: (_, resourcesProvider, profileProvider, _) {
+          final sectionId = profileProvider.data?.sectionId;
+
+          if (sectionId == null || sectionId.isEmpty) {
+            return Center(
+              child: Text(
+                'No section assigned',
+                style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 14),
+              ),
+            );
           }
 
-          final resources = provider.resources ?? [];
+          if (resourcesProvider.isLoading && (resourcesProvider.resources?.isEmpty ?? true)) {
+            return const Center(child: LoadingWidget(message: 'Loading resources...'));
+          }
+
+          if (resourcesProvider.error != null && (resourcesProvider.resources?.isEmpty ?? true)) {
+            return Center(
+              child: AppErrorWidget(
+                message: resourcesProvider.error!,
+                onRetry: () => resourcesProvider.loadResources(sectionId),
+              ),
+            );
+          }
+
+          final resources = resourcesProvider.resources ?? [];
           return RefreshIndicator(
-            onRefresh: () => _loadResources(),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search resources...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onSubmitted: (v) => _loadResources(search: v),
+            onRefresh: () => resourcesProvider.loadResources(sectionId),
+            color: AppColors.primary,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  title: Text(
+                    'Resources',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 18, color: Colors.white),
                   ),
                 ),
                 if (resources.isEmpty)
-                  const Expanded(
-                    child: Center(child: Text('No materials shared yet')),
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.folder_open_rounded, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.3)),
+                          const SizedBox(height: 12),
+                          Text('No resources available', style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 14)),
+                        ],
+                      ),
+                    ),
                   )
                 else
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                  SliverPadding(
+                    padding: const EdgeInsets.all(16),
+                    sliver: SliverList.separated(
                       itemCount: resources.length,
-                      itemBuilder: (_, i) {
-                        final r = resources[i];
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryLight.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(_fileIcon(r.fileType), color: AppColors.primary),
-                            ),
-                            title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w500)),
-                            subtitle: Text(r.categoryName, style: const TextStyle(fontSize: 12)),
-                            trailing: r.isPinned ? const Icon(Icons.push_pin, size: 18, color: AppColors.primary) : null,
-                            onTap: () => _openResource(r.id),
-                          ),
-                        );
-                      },
+                      separatorBuilder: (a, b) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) => _buildResourceTile(resources[i]),
                     ),
                   ),
               ],
@@ -118,48 +106,102 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     );
   }
 
-  IconData _fileIcon(String? fileType) {
-    return switch (fileType?.toLowerCase()) {
-      'pdf' => Icons.picture_as_pdf,
-      'doc' || 'docx' => Icons.description,
-      'xls' || 'xlsx' => Icons.table_chart,
-      'ppt' || 'pptx' => Icons.slideshow,
-      'video' || 'mp4' => Icons.play_circle,
-      'image' || 'png' || 'jpg' || 'jpeg' => Icons.image,
-      'link' || 'url' => Icons.link,
-      _ => Icons.insert_drive_file,
-    };
+  Widget _buildResourceTile(dynamic resource) {
+    final ext = (resource.fileType ?? '').toLowerCase();
+    final iconData = _getFileIcon(ext);
+    final iconColor = _getFileColor(ext);
+    final category = resource.categoryName ?? '';
+    final source = resource.source ?? '';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: AppShadows.small,
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(iconData, color: iconColor, size: 24),
+        ),
+        title: Text(
+          resource.title,
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Text(
+              category.isNotEmpty ? category : 'Resource',
+              style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              source.isNotEmpty ? capitalize(source) : '',
+              style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 11),
+            ),
+          ],
+        ),
+        trailing: IconButton(
+          icon: Icon(Icons.open_in_new_rounded, color: AppColors.primary, size: 22),
+          onPressed: () => _openResource(context, resource),
+        ),
+      ),
+    );
   }
 
-  Future<void> _openResource(String resourceId) async {
-    final provider = context.read<ResourcesProvider>();
-    final access = await provider.getAccessUrl(resourceId);
-    if (!mounted) return;
-
+  Future<void> _openResource(BuildContext context, dynamic resource) async {
+    final resourcesProvider = context.read<ResourcesProvider>();
+    final access = await resourcesProvider.getAccessUrl(resource.id);
     if (access == null || access.url.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(provider.error ?? 'Could not open this resource'),
-        ),
-      );
-      return;
-    }
-
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final launched = await launchUrl(
-        Uri.parse(access.url),
-        mode: LaunchMode.externalApplication,
-      );
-      if (!launched) {
-        messenger.showSnackBar(
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open this resource')),
         );
       }
-    } catch (_) {
-      messenger.showSnackBar(
+      return;
+    }
+    final uri = Uri.tryParse(access.url);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open this resource')),
       );
     }
+  }
+
+  String capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s[0].toUpperCase() + s.substring(1);
+  }
+
+  IconData _getFileIcon(String ext) {
+    return switch (ext) {
+      'pdf' => Icons.picture_as_pdf_rounded,
+      'doc' || 'docx' => Icons.description_rounded,
+      'ppt' || 'pptx' => Icons.slideshow_rounded,
+      'xls' || 'xlsx' => Icons.table_chart_rounded,
+      'jpg' || 'jpeg' || 'png' => Icons.image_rounded,
+      _ => Icons.insert_drive_file_rounded,
+    };
+  }
+
+  Color _getFileColor(String ext) {
+    return switch (ext) {
+      'pdf' => AppColors.error,
+      'doc' || 'docx' => AppColors.primary,
+      'ppt' || 'pptx' => AppColors.warning,
+      'xls' || 'xlsx' => AppColors.success,
+      'jpg' || 'jpeg' || 'png' => AppColors.primaryLight,
+      _ => AppColors.textSecondary,
+    };
   }
 }

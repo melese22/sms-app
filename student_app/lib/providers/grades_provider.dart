@@ -2,23 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/grades.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class GradesProvider extends ChangeNotifier {
+class GradesProvider extends ChangeNotifier with LoadableData<GradesResponse> {
   final PortalService _portalService;
-
-  GradesResponse? _data;
-  bool _isLoading = false;
   bool _isDownloading = false;
-  String? _error;
   String? _selectedTermId;
   bool _viewByExam = true;
 
   GradesProvider(this._portalService);
 
-  GradesResponse? get data => _data;
-  bool get isLoading => _isLoading;
   bool get isDownloading => _isDownloading;
-  String? get error => _error;
   String? get selectedTermId => _selectedTermId;
   bool get viewByExam => _viewByExam;
 
@@ -33,23 +27,23 @@ class GradesProvider extends ChangeNotifier {
   }
 
   Future<void> loadGrades() async {
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _data = await _portalService.getExams(termId: _selectedTermId);
+      setData(await _portalService.getExams(termId: _selectedTermId));
     } catch (e) {
-      _error = 'Failed to load grades';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
   }
 
   Future<String?> downloadReportCard({String? termId}) async {
     _isDownloading = true;
-    _error = null;
+    clearError();
     notifyListeners();
 
     try {
@@ -59,11 +53,19 @@ class GradesProvider extends ChangeNotifier {
       await _portalService.downloadReportCard(termId: termId, savePath: savePath);
       return savePath;
     } catch (e) {
-      _error = 'Failed to download report card';
+      setError(e.toString().replaceFirst('Exception: ', ''));
       return null;
     } finally {
       _isDownloading = false;
       notifyListeners();
     }
+  }
+
+  @override
+  void reset() {
+    super.reset();
+    _isDownloading = false;
+    _selectedTermId = null;
+    _viewByExam = true;
   }
 }

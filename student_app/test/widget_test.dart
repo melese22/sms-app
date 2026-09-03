@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Enter your email'), findsOneWidget);
-    expect(find.text('Enter your password'), findsOneWidget);
+    expect(find.text('Enter your Email'), findsOneWidget);
+    expect(find.text('Enter your Password'), findsOneWidget);
   });
 }

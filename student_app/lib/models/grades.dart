@@ -21,20 +21,35 @@ class GradesResponse {
 
   factory GradesResponse.fromJson(Map<String, dynamic> json) {
     return GradesResponse(
-      summary: GradesSummary.fromJson(json['summary'] as Map<String, dynamic>),
-      terms: (json['terms'] as List).map((e) => Term.fromJson(e as Map<String, dynamic>)).toList(),
-      examMarks: (json['exam_marks'] as List).map((e) => ExamMark.fromJson(e as Map<String, dynamic>)).toList(),
-      byExam: (json['by_exam'] as List).map((e) => ExamGroup.fromJson(e as Map<String, dynamic>)).toList(),
-      bySubject: (json['by_subject'] as List).map((e) => SubjectGroup.fromJson(e as Map<String, dynamic>)).toList(),
-      computedResults: (json['computed_results'] as List)
-          .map((e) => ComputedResult.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      termResults: (json['term_results'] as List)
-          .map((e) => ComputedResult.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      examResults: (json['exam_results'] as List)
-          .map((e) => ComputedResult.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      summary: GradesSummary.fromJson((json['summary'] as Map<String, dynamic>?) ?? {}),
+      terms: (json['terms'] as List?)
+              ?.map((e) => Term.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      examMarks: (json['exam_marks'] as List?)
+              ?.map((e) => ExamMark.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      byExam: (json['by_exam'] as List?)
+              ?.map((e) => ExamGroup.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      bySubject: (json['by_subject'] as List?)
+              ?.map((e) => SubjectGroup.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      computedResults: (json['computed_results'] as List?)
+              ?.map((e) => ComputedResult.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      termResults: (json['term_results'] as List?)
+              ?.map((e) => ComputedResult.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      examResults: (json['exam_results'] as List?)
+              ?.map((e) => ComputedResult.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
     );
   }
 }
@@ -44,7 +59,7 @@ class GradesSummary {
   final int absentCount;
   final int passedCount;
   final int failedCount;
-  final String averagePercent;
+  final double averagePercent;
 
   GradesSummary({
     required this.totalMarks,
@@ -56,11 +71,11 @@ class GradesSummary {
 
   factory GradesSummary.fromJson(Map<String, dynamic> json) {
     return GradesSummary(
-      totalMarks: json['total_marks'] as int,
-      absentCount: json['absent_count'] as int,
-      passedCount: json['passed_count'] as int,
-      failedCount: json['failed_count'] as int,
-      averagePercent: json['average_percent'] as String,
+      totalMarks: json['total_marks'] as int? ?? 0,
+      absentCount: json['absent_count'] as int? ?? 0,
+      passedCount: json['passed_count'] as int? ?? 0,
+      failedCount: json['failed_count'] as int? ?? 0,
+      averagePercent: (json['average_percent'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -74,9 +89,9 @@ class Term {
 
   factory Term.fromJson(Map<String, dynamic> json) {
     return Term(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      academicYear: json['academic_year'] as String,
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      academicYear: json['academic_year'] as String? ?? '',
     );
   }
 }
@@ -118,20 +133,20 @@ class ExamMark {
 
   factory ExamMark.fromJson(Map<String, dynamic> json) {
     return ExamMark(
-      examName: json['exam_name'] as String,
-      examType: json['exam_type'] as String,
+      examName: json['exam_name'] as String? ?? '',
+      examType: json['exam_type'] as String? ?? '',
       examDate: json['exam_date'] as String?,
-      subjectName: json['subject_name'] as String,
-      subjectId: json['subject_id'] as String,
+      subjectName: json['subject_name'] as String? ?? '',
+      subjectId: json['subject_id'] as String? ?? '',
       score: json['score']?.toString() ?? '0',
       maxScore: json['max_score']?.toString() ?? '0',
       passScore: json['pass_score']?.toString() ?? '0',
-      percent: (json['percent'] as num).toDouble(),
+      percent: (json['percent'] as num?)?.toDouble() ?? 0.0,
       letterGrade: json['letter_grade'] as String?,
       isAbsent: json['is_absent'] as bool? ?? false,
       isPassed: json['is_passed'] as bool? ?? false,
       passed: json['passed'] as bool? ?? false,
-      markStatus: json['mark_status'] as String,
+      markStatus: json['mark_status'] as String? ?? '',
       recordedAt: json['recorded_at'] as String?,
     );
   }
@@ -158,15 +173,16 @@ class ExamGroup {
 
   factory ExamGroup.fromJson(Map<String, dynamic> json) {
     return ExamGroup(
-      examId: json['exam_id'] as String,
-      examName: json['exam_name'] as String,
-      examType: json['exam_type'] as String,
+      examId: json['exam_id'] as String? ?? '',
+      examName: json['exam_name'] as String? ?? '',
+      examType: json['exam_type'] as String? ?? '',
       examDate: json['exam_date'] as String?,
-      termName: json['term_name'] as String,
-      termId: json['term_id'] as String,
-      subjects: (json['subjects'] as List)
-          .map((e) => ExamMark.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      termName: json['term_name'] as String? ?? '',
+      termId: json['term_id'] as String? ?? '',
+      subjects: (json['subjects'] as List?)
+              ?.map((e) => ExamMark.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
     );
   }
 }
@@ -186,12 +202,13 @@ class SubjectGroup {
 
   factory SubjectGroup.fromJson(Map<String, dynamic> json) {
     return SubjectGroup(
-      subjectId: json['subject_id'] as String,
-      subjectName: json['subject_name'] as String,
-      marks: (json['marks'] as List)
-          .map((e) => ExamMark.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      avgPercent: (json['avg_percent'] as num).toDouble(),
+      subjectId: json['subject_id'] as String? ?? '',
+      subjectName: json['subject_name'] as String? ?? '',
+      marks: (json['marks'] as List?)
+              ?.map((e) => ExamMark.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      avgPercent: (json['avg_percent'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -227,7 +244,7 @@ class ComputedResult {
       gpaPoints: json['gpa_points'] as String?,
       rankInClass: json['rank_in_class'] as int?,
       rankInGrade: json['rank_in_grade'] as int?,
-      resultScope: json['result_scope'] as String,
+      resultScope: json['result_scope'] as String? ?? '',
       termName: json['term_name'] as String?,
       termId: json['term_id'] as String?,
     );

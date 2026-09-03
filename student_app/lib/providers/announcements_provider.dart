@@ -1,32 +1,25 @@
 import 'package:flutter/foundation.dart';
 import '../models/announcement.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class AnnouncementsProvider extends ChangeNotifier {
+class AnnouncementsProvider extends ChangeNotifier with LoadableData<List<Announcement>> {
   final PortalService _portalService;
-
-  List<Announcement>? _data;
-  bool _isLoading = false;
-  String? _error;
 
   AnnouncementsProvider(this._portalService);
 
-  List<Announcement>? get data => _data;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
   Future<void> loadAnnouncements() async {
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _data = await _portalService.getAnnouncements();
+      setData(await _portalService.getAnnouncements());
     } catch (e) {
-      _error = 'Failed to load announcements';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
   }
 }

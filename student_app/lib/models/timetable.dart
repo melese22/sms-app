@@ -9,9 +9,10 @@ class TimetableResponse {
       section: json['section'] != null
           ? SectionInfo.fromJson(json['section'] as Map<String, dynamic>)
           : null,
-      slots: (json['slots'] as List)
-          .map((e) => TimetableSlot.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      slots: (json['slots'] as List?)
+              ?.map((e) => TimetableSlot.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
     );
   }
 }
@@ -29,9 +30,9 @@ class SectionInfo {
 
   factory SectionInfo.fromJson(Map<String, dynamic> json) {
     return SectionInfo(
-      name: json['name'] as String,
-      gradeName: json['grade_name'] as String,
-      academicYear: json['academic_year'] as String,
+      name: json['name'] as String? ?? '',
+      gradeName: json['grade_name'] as String? ?? '',
+      academicYear: json['academic_year'] as String? ?? '',
     );
   }
 }
@@ -57,13 +58,13 @@ class TimetableSlot {
 
   factory TimetableSlot.fromJson(Map<String, dynamic> json) {
     return TimetableSlot(
-      id: json['id'] as String,
-      dayOfWeek: json['day_of_week'] as int,
-      periodNumber: json['period_number'] as int,
-      startTime: json['start_time'] as String,
-      endTime: json['end_time'] as String,
-      subjectName: json['subject_name'] as String,
-      teacherName: json['teacher_name'] as String,
+      id: json['id'] as String? ?? '',
+      dayOfWeek: json['day_of_week'] as int? ?? 0,
+      periodNumber: json['period_number'] as int? ?? 0,
+      startTime: json['start_time'] as String? ?? '',
+      endTime: json['end_time'] as String? ?? '',
+      subjectName: json['subject_name'] as String? ?? '',
+      teacherName: json['teacher_name'] as String? ?? '',
     );
   }
 }

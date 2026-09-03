@@ -7,6 +7,7 @@ import '../models/grades.dart';
 import '../models/fees.dart';
 import '../models/announcement.dart';
 import '../models/resource.dart';
+import '../models/change_password.dart';
 
 class PortalService {
   final ApiClient _apiClient;
@@ -59,10 +60,11 @@ class PortalService {
   }
 
   Future<void> changePassword(String currentPassword, String newPassword) async {
-    await _apiClient.post('/student-portal/change-password', data: {
-      'current_password': currentPassword,
-      'new_password': newPassword,
-    });
+    final request = ChangePasswordRequest(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    await _apiClient.post('/student-portal/change-password', data: request.toJson());
   }
 
   Future<List<ResourceItem>> getSectionResources(String sectionId, {String? search, int limit = 40}) async {

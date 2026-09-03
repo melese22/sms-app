@@ -1,20 +1,22 @@
-import 'dart:io' show Platform;
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+
+import '../models/api_error.dart';
 
 class ApiClient {
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  static const String _defaultBaseUrl =
+      'https://student-mangement-system-backend-sq93.onrender.com/api/v1';
+
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
-    if (kIsWeb) return 'http://localhost:3003/api/v1';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3003/api/v1';
-    return 'http://localhost:3003/api/v1';
+    return _defaultBaseUrl;
   }
 
   late final Dio _dio;
   VoidCallback? onUnauthorized;
+  bool _isHandlingUnauthorized = false;
 
   ApiClient() {
     _dio = Dio(
@@ -28,9 +30,28 @@ class ApiClient {
 
     _dio.interceptors.add(InterceptorsWrapper(
       onError: (error, handler) {
-        if (error.response?.statusCode == 401) {
+        if (error.response?.statusCode == 401 && !_isHandlingUnauthorized) {
+          _isHandlingUnauthorized = true;
           onUnauthorized?.call();
+          _isHandlingUnauthorized = false;
         }
+
+        final statusCode = error.response?.statusCode;
+        if (statusCode != null && statusCode >= 400) {
+          final data = error.response?.data;
+          if (data is Map<String, dynamic> && data.containsKey('success')) {
+            handler.next(
+              DioException(
+                requestOptions: error.requestOptions,
+                response: error.response,
+                error: ApiException(ApiError.fromJson(data)),
+                type: error.type,
+              ),
+            );
+            return;
+          }
+        }
+
         handler.next(error);
       },
     ));

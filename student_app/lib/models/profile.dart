@@ -41,24 +41,24 @@ class StudentProfile {
 
   factory StudentProfile.fromJson(Map<String, dynamic> json) {
     return StudentProfile(
-      id: json['id'] as String,
-      firstName: json['first_name'] as String,
-      lastName: json['last_name'] as String,
-      admissionNumber: json['admission_number'] as String,
-      gender: json['gender'] as String,
+      id: json['id'] as String? ?? '',
+      firstName: json['first_name'] as String? ?? '',
+      lastName: json['last_name'] as String? ?? '',
+      admissionNumber: json['admission_number'] as String? ?? '',
+      gender: json['gender'] as String? ?? '',
       dateOfBirth: json['date_of_birth'] as String?,
-      loginEmail: json['login_email'] as String,
+      loginEmail: json['login_email'] as String? ?? '',
       phone: json['phone'] as String?,
       enrollmentId: json['enrollment_id'] as String?,
       sectionId: json['section_id'] as String?,
       academicYearId: json['academic_year_id'] as String?,
-      sectionName: json['section_name'] as String,
-      gradeName: json['grade_name'] as String,
+      sectionName: json['section_name'] as String? ?? '',
+      gradeName: json['grade_name'] as String? ?? '',
       gradeId: json['grade_id'] as String?,
-      academicYear: json['academic_year'] as String,
-      yearIsCurrent: json['year_is_current'] as bool,
-      enrollmentStatus: json['enrollment_status'] as String,
-      displayName: json['display_name'] as String,
+      academicYear: json['academic_year'] as String? ?? '',
+      yearIsCurrent: json['year_is_current'] as bool? ?? false,
+      enrollmentStatus: json['enrollment_status'] as String? ?? '',
+      displayName: json['display_name'] as String? ?? '',
     );
   }
 }

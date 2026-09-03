@@ -23,15 +23,15 @@ class Announcement {
 
   factory Announcement.fromJson(Map<String, dynamic> json) {
     return Announcement(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      content: json['content'] as String,
-      priority: json['priority'] as String,
-      targetRole: json['target_role'] as String,
-      createdAt: json['created_at'] as String,
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      content: json['content'] as String? ?? '',
+      priority: json['priority'] as String? ?? 'normal',
+      targetRole: json['target_role'] as String? ?? '',
+      createdAt: json['created_at'] as String? ?? '',
       expiresAt: json['expires_at'] as String?,
-      authorFirstName: json['author_first_name'] as String,
-      authorLastName: json['author_last_name'] as String,
+      authorFirstName: json['author_first_name'] as String? ?? '',
+      authorLastName: json['author_last_name'] as String? ?? '',
     );
   }
 

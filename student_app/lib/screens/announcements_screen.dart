@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../models/announcement.dart';
 import '../providers/announcements_provider.dart';
 import '../utils/constants.dart';
-import '../utils/helpers.dart';
 import '../widgets/loading_widget.dart';
-import '../widgets/error_widget.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
@@ -26,83 +24,66 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Announcements'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
+      backgroundColor: AppColors.background,
       body: Consumer<AnnouncementsProvider>(
         builder: (_, provider, _) {
           if (provider.isLoading && provider.data == null) {
-            return const LoadingWidget();
+            return const Center(child: LoadingWidget(message: 'Loading announcements...'));
           }
           if (provider.error != null && provider.data == null) {
-            return AppErrorWidget(message: provider.error!, onRetry: () => provider.loadAnnouncements());
+            return Center(
+              child: AppErrorWidget(
+                message: provider.error!,
+                onRetry: () => provider.loadAnnouncements(),
+              ),
+            );
+          }
+          if (provider.data == null) {
+            return const Center(child: LoadingWidget(message: 'Loading announcements...'));
           }
 
           final data = provider.data!;
-          if (data.isEmpty) {
-            return const Center(child: Text('No announcements yet'));
-          }
-
           return RefreshIndicator(
             onRefresh: () => provider.loadAnnouncements(),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: data.length,
-              itemBuilder: (_, i) {
-                final a = data[i];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => _showDetail(a),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+            color: AppColors.primary,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  title: Text(
+                    'Announcements',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 18, color: Colors.white),
+                  ),
+                ),
+                if (data.isEmpty)
+                  SliverFillRemaining(
+                    child: Center(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Row(
-                            children: [
-                              if (a.isUrgent)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  margin: const EdgeInsets.only(right: 8),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.error,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text('URGENT',
-                                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                ),
-                              Expanded(
-                                child: Text(a.title,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                              ),
-                              Icon(Icons.chevron_right, color: AppColors.textSecondary),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(a.content, maxLines: 2, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Icon(Icons.person, size: 14, color: AppColors.textSecondary),
-                              const SizedBox(width: 4),
-                              Text(a.authorName, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                              const Spacer(),
-                              Icon(Icons.calendar_today, size: 14, color: AppColors.textSecondary),
-                              const SizedBox(width: 4),
-                              Text(formatDate(a.createdAt), style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                            ],
-                          ),
+                          Icon(Icons.campaign_outlined, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.3)),
+                          const SizedBox(height: 12),
+                          Text('No announcements yet', style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 14)),
                         ],
                       ),
                     ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.all(16),
+                    sliver: SliverList.separated(
+                      itemCount: data.length,
+                      separatorBuilder: (a, b) => const SizedBox(height: 12),
+                      itemBuilder: (_, i) {
+                        final a = data[i];
+                        return _buildAnnouncementCard(a);
+                      },
+                    ),
                   ),
-                );
-              },
+              ],
             ),
           );
         },
@@ -110,36 +91,96 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     );
   }
 
-  void _showDetail(Announcement announcement) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+  Widget _buildAnnouncementCard(dynamic announcement) {
+    final isUrgent = announcement.priority == 'urgent';
+    final authorName = announcement.authorName;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppShadows.small,
+        border: isUrgent
+            ? Border.all(color: AppColors.error.withValues(alpha: 0.3), width: 1)
+            : null,
       ),
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        expand: false,
-        builder: (_, scrollController) => Padding(
-          padding: const EdgeInsets.all(24),
-          child: ListView(
-            controller: scrollController,
-            children: [
-              if (announcement.isUrgent)
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(4)),
-                  child: const Text('URGENT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: (isUrgent ? AppColors.error : AppColors.primary).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    isUrgent ? Icons.priority_high_rounded : Icons.campaign_rounded,
+                    color: isUrgent ? AppColors.error : AppColors.primary,
+                    size: 20,
+                  ),
                 ),
-              Text(announcement.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              Text(announcement.content, style: const TextStyle(fontSize: 15, height: 1.5)),
-              const SizedBox(height: 16),
-              Text('Posted by ${announcement.authorName} on ${formatDate(announcement.createdAt)}',
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            ],
-          ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        announcement.title,
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (isUrgent)
+                        Text(
+                          'URGENT',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                            color: AppColors.error,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              announcement.content,
+              style: GoogleFonts.inter(
+                color: AppColors.textSecondary,
+                fontSize: 14,
+                height: 1.5,
+              ),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(Icons.person_outline_rounded, size: 14, color: AppColors.textSecondary),
+                const SizedBox(width: 4),
+                Text(
+                  authorName,
+                  style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 12),
+                ),
+                const Spacer(),
+                Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
+                const SizedBox(width: 4),
+                Text(
+                  announcement.createdAt,
+                  style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 12),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

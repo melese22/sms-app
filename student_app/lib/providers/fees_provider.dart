@@ -1,32 +1,25 @@
 import 'package:flutter/foundation.dart';
 import '../models/fees.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class FeesProvider extends ChangeNotifier {
+class FeesProvider extends ChangeNotifier with LoadableData<FeesResponse> {
   final PortalService _portalService;
-
-  FeesResponse? _data;
-  bool _isLoading = false;
-  String? _error;
 
   FeesProvider(this._portalService);
 
-  FeesResponse? get data => _data;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
   Future<void> loadFees() async {
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _data = await _portalService.getFees();
+      setData(await _portalService.getFees());
     } catch (e) {
-      _error = 'Failed to load fees';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
   }
 }

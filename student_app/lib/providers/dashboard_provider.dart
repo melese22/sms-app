@@ -1,32 +1,25 @@
 import 'package:flutter/foundation.dart';
 import '../models/dashboard.dart';
 import '../services/portal_service.dart';
+import '../utils/base_provider.dart';
 
-class DashboardProvider extends ChangeNotifier {
+class DashboardProvider extends ChangeNotifier with LoadableData<DashboardResponse> {
   final PortalService _portalService;
-
-  DashboardResponse? _data;
-  bool _isLoading = false;
-  String? _error;
 
   DashboardProvider(this._portalService);
 
-  DashboardResponse? get data => _data;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
   Future<void> loadDashboard() async {
-    _isLoading = true;
-    _error = null;
+    setLoading(true);
+    clearError();
     notifyListeners();
 
     try {
-      _data = await _portalService.getDashboard();
+      setData(await _portalService.getDashboard());
     } catch (e) {
-      _error = 'Failed to load dashboard';
+      setError(e.toString().replaceFirst('Exception: ', ''));
     }
 
-    _isLoading = false;
+    setLoading(false);
     notifyListeners();
   }
 }

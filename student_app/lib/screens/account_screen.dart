@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../models/profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
 import '../utils/constants.dart';
-import '../utils/helpers.dart';
 import '../widgets/loading_widget.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -25,44 +24,48 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Account'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
+      backgroundColor: AppColors.background,
       body: Consumer<ProfileProvider>(
         builder: (_, provider, _) {
-          if (provider.isLoading && provider.profile == null) {
-            return const LoadingWidget();
+          if (provider.isLoading && provider.data == null) {
+            return const Center(child: LoadingWidget(message: 'Loading profile...'));
+          }
+          if (provider.error != null && provider.data == null) {
+            return Center(
+              child: AppErrorWidget(
+                message: provider.error!,
+                onRetry: () => provider.loadProfile(),
+              ),
+            );
           }
 
-          final profile = provider.profile;
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (profile != null) _buildProfileCard(profile),
-              const SizedBox(height: 24),
-              const Text('Settings', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Card(
+          final profile = provider.data;
+          return CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                title: Text(
+                  'My Account',
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 18, color: Colors.white),
+                ),
+              ),
+              SliverToBoxAdapter(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.lock_outline),
-                      title: const Text('Change Password'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showChangePasswordSheet(),
-                    ),
-                    const Divider(height: 1),
-                    Consumer<AuthProvider>(
-                      builder: (_, auth, _) => ListTile(
-                        leading: const Icon(Icons.logout, color: AppColors.error),
-                        title: const Text('Logout', style: TextStyle(color: AppColors.error)),
-                        onTap: () => _confirmLogout(auth),
-                      ),
-                    ),
+                    _buildProfileHeader(profile, auth.user?.firstName ?? ''),
+                    const SizedBox(height: 16),
+                    if (profile != null) ...[
+                      _buildInfoSection(profile),
+                      const SizedBox(height: 16),
+                    ],
+                    _buildSettingsSection(auth),
+                    const SizedBox(height: 32),
                   ],
                 ),
               ),
@@ -73,166 +76,194 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Widget _buildProfileCard(StudentProfile profile) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: AppColors.primaryLight,
-              child: Text(
-                '${profile.firstName[0]}${profile.lastName[0]}',
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+  Widget _buildProfileHeader(dynamic profile, String firstName) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(gradient: AppGradients.hero),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: profile != null
+                ? Center(
+                    child: Text(
+                      '${profile.firstName.isNotEmpty ? profile.firstName[0] : ''}${profile.lastName.isNotEmpty ? profile.lastName[0] : ''}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                : const Icon(Icons.person_rounded, color: Colors.white, size: 40),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            profile != null ? profile.displayName : firstName,
+            style: GoogleFonts.poppins(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
+          if (profile != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              profile.admissionNumber,
+              style: GoogleFonts.inter(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 14,
               ),
             ),
-            const SizedBox(height: 12),
-            Text(profile.displayName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            Text(profile.admissionNumber, style: const TextStyle(color: AppColors.textSecondary)),
-            const Divider(height: 24),
-            _infoRow('Email', profile.loginEmail),
-            _infoRow('Phone', profile.phone ?? 'N/A'),
-            _infoRow('Gender', capitalize(profile.gender)),
-            if (profile.dateOfBirth != null) _infoRow('Date of Birth', formatDate(profile.dateOfBirth!)),
-            _infoRow('Grade', profile.gradeName),
-            _infoRow('Section', profile.sectionName),
-            _infoRow('Academic Year', profile.academicYear),
-            _infoRow('Status', capitalize(profile.enrollmentStatus)),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _infoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 120, child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 14))),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 14))),
         ],
       ),
     );
   }
 
-  void _showChangePasswordSheet() {
-    final currentCtrl = TextEditingController();
-    final newCtrl = TextEditingController();
-    final confirmCtrl = TextEditingController();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(
-          left: 24, right: 24, top: 24,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+  Widget _buildInfoSection(dynamic profile) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: AppShadows.small,
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Change Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: currentCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Current Password', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: newCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'New Password', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Confirm New Password', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 16),
-            Consumer<ProfileProvider>(
-              builder: (_, pp, _) {
-                if (pp.passwordError != null) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(pp.passwordError!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-            Consumer<ProfileProvider>(
-              builder: (_, pp, _) {
-                return ElevatedButton(
-                  onPressed: pp.passwordChanging
-                      ? null
-                      : () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          final navigator = Navigator.of(context);
-                          if (newCtrl.text.length < 6) {
-                            messenger.showSnackBar(
-                              const SnackBar(content: Text('Password must be at least 6 characters')),
-                            );
-                            return;
-                          }
-                          if (newCtrl.text != confirmCtrl.text) {
-                            messenger.showSnackBar(
-                              const SnackBar(content: Text('Passwords do not match')),
-                            );
-                            return;
-                          }
-                          final success = await pp.changePassword(currentCtrl.text, newCtrl.text);
-                          if (success) {
-                            navigator.pop();
-                            messenger.showSnackBar(
-                              const SnackBar(content: Text('Password updated successfully')),
-                            );
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  child: pp.passwordChanging
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Update Password'),
-                );
-              },
-            ),
+            _buildInfoTile(Icons.school_rounded, 'Grade & Section', '${profile.gradeName} - ${profile.sectionName}'),
+            _buildDivider(),
+            _buildInfoTile(Icons.calendar_today_rounded, 'Academic Year', profile.academicYear),
+            _buildDivider(),
+            _buildInfoTile(Icons.email_rounded, 'Email', profile.loginEmail),
+            _buildDivider(),
+            _buildInfoTile(Icons.phone_rounded, 'Phone', profile.phone ?? 'N/A'),
           ],
         ),
       ),
     );
   }
 
-  void _confirmLogout(AuthProvider auth) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              auth.logout();
-            },
-            child: const Text('Logout', style: TextStyle(color: AppColors.error)),
+  Widget _buildInfoTile(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 18),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 12)),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDivider() {
+    return const Divider(height: 1, indent: 68, endIndent: 0, color: AppColors.divider);
+  }
+
+  Widget _buildSettingsSection(AuthProvider auth) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: AppShadows.small,
+        ),
+        child: Column(
+          children: [
+            _buildSettingsTile(
+              Icons.lock_outline_rounded,
+              'Change Password',
+              onTap: () {},
+            ),
+            _buildDivider(),
+            _buildSettingsTile(
+              Icons.info_outline_rounded,
+              'About',
+              onTap: () {},
+            ),
+            _buildDivider(),
+            _buildSettingsTile(
+              Icons.logout_rounded,
+              'Sign Out',
+              color: AppColors.error,
+              onTap: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: Text('Sign Out', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+                    content: Text('Are you sure you want to sign out?', style: GoogleFonts.inter()),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text('Sign Out', style: GoogleFonts.poppins(color: AppColors.error, fontWeight: FontWeight.w600)),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true) await auth.logout();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsTile(IconData icon, String label, {VoidCallback? onTap, Color? color}) {
+    return ListTile(
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: (color ?? AppColors.primary).withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: color ?? AppColors.primary, size: 18),
+      ),
+      title: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontWeight: FontWeight.w500,
+          fontSize: 14,
+          color: color ?? AppColors.textPrimary,
+        ),
+      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 20),
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
     );
   }
 }
